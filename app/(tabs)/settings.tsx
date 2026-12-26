@@ -1,4 +1,6 @@
+import { LANGUAGES } from '@/constants/languages';
 import { useMode } from '@/contexts/ModeContext';
+import { useSettings } from '@/contexts/SettingsContext';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -35,6 +37,8 @@ function SettingRow({
       style={[styles.row, { borderBottomColor: colors.tabIconDefault + '30' }]}
       onPress={onPress}
       disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={value ? `${title}, ${value}` : title}
     >
       <View style={styles.rowLeft}>
         <IconSymbol name={icon} size={22} color={colors.tint} style={styles.rowIcon} />
@@ -53,7 +57,8 @@ function SettingRow({
 }
 
 export default function SettingsScreen() {
-  const { mode } = useMode();
+  const { mode, isTTSEnabled, isSTTEnabled } = useMode();
+  const { language, faceToFace, updateSettings } = useSettings();
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
 
@@ -69,25 +74,44 @@ export default function SettingsScreen() {
             {current ? `${current.emoji} ${current.label}` : 'None selected'}
           </ThemedText>
           <TouchableOpacity
-            style={[styles.changeModeBtn, { backgroundColor: colors.tint }]}
+            style={[styles.changeModeBtn, { backgroundColor: colors.primary }]}
             onPress={() => router.push('/mode-select')}
+            accessibilityRole="button"
           >
             <ThemedText style={styles.changeModeBtnText}>Change Mode</ThemedText>
           </TouchableOpacity>
         </View>
+
+        <ThemedText style={[styles.sectionHeader, { color: colors.tabIconDefault }]}>SPEECH LANGUAGE</ThemedText>
+        {LANGUAGES.map((item) => {
+          const selected = item.code === language;
+          return (
+            <TouchableOpacity
+              key={item.code}
+              style={[styles.row, { borderBottomColor: colors.tabIconDefault + '30' }]}
+              onPress={() => updateSettings({ language: item.code })}
+              accessibilityRole="radio"
+              accessibilityLabel={item.label}
+              accessibilityState={{ checked: selected }}
+            >
+              <ThemedText style={styles.rowTitle}>{item.label}</ThemedText>
+              {selected && <ThemedText style={styles.rowTitle}>✓</ThemedText>}
+            </TouchableOpacity>
+          );
+        })}
 
         {/* Feature Settings */}
         <ThemedText style={[styles.sectionHeader, { color: colors.tabIconDefault }]}>FEATURES</ThemedText>
         <SettingRow
           icon="speaker.wave.2"
           title="Text-to-Speech"
-          value={mode === 'mute' || mode === 'deaf-mute' || mode === 'general' ? 'On' : 'Off'}
+          value={isTTSEnabled ? 'On' : 'Off'}
           colors={colors}
         />
         <SettingRow
           icon="mic"
           title="Speech-to-Text"
-          value={mode === 'deaf' || mode === 'deaf-mute' || mode === 'general' ? 'On' : 'Off'}
+          value={isSTTEnabled ? 'On' : 'Off'}
           colors={colors}
         />
         <SettingRow
@@ -114,9 +138,10 @@ export default function SettingsScreen() {
         />
         <SettingRow
           icon="arrow.triangle.2.circlepath"
-          title="Phone Flip (Split Screen)"
+          title="Face to face view"
+          value={faceToFace ? 'On' : 'Off'}
           colors={colors}
-          onPress={() => Alert.alert('Coming Soon', 'Flip-to-share screen is planned for Phase 2.')}
+          onPress={() => updateSettings({ faceToFace: !faceToFace })}
         />
         <SettingRow
           icon="info.circle"
@@ -162,7 +187,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 15,
+    minHeight: 52,
+    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },

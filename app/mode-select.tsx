@@ -25,7 +25,7 @@ const MODES: ModeOption[] = [
     emoji: '🗣️',
     title: 'Mute Mode',
     subtitle: 'I can hear but cannot speak',
-    gradient: ['#667eea', '#764ba2'],
+    gradient: ['#4453b8', '#5e3a85'],
     features: 'Type → App speaks aloud for you',
   },
   {
@@ -33,7 +33,7 @@ const MODES: ModeOption[] = [
     emoji: '👂',
     title: 'Deaf Mode',
     subtitle: 'I can speak but cannot hear',
-    gradient: ['#f093fb', '#f5576c'],
+    gradient: ['#9c2f80', '#b3263e'],
     features: 'Others speak → Text appears on screen',
   },
   {
@@ -41,15 +41,15 @@ const MODES: ModeOption[] = [
     emoji: '🤝',
     title: 'Deaf-Mute Mode',
     subtitle: 'I need both speech and hearing support',
-    gradient: ['#4facfe', '#00f2fe'],
-    features: 'Full STT + TTS support',
+    gradient: ['#1565c0', '#00697a'],
+    features: 'Others speak → Text, and you type → Speech',
   },
   {
     mode: 'general',
     emoji: '🌐',
     title: 'General Mode',
     subtitle: 'Travel, language barriers, or all features',
-    gradient: ['#43e97b', '#38f9d7'],
+    gradient: ['#1b6e3a', '#00695c'],
     features: 'All features available',
   },
 ];
@@ -59,7 +59,8 @@ export default function ModeSelectScreen() {
 
   const handleSelect = (selectedMode: AppMode) => {
     setMode(selectedMode);
-    router.replace('/(tabs)');
+    // Return to the open conversation if there is one, so messages aren't lost.
+    router.dismissTo('/(tabs)/conversation');
   };
 
   return (
@@ -77,6 +78,8 @@ export default function ModeSelectScreen() {
             style={styles.modeCard}
             onPress={() => handleSelect(item.mode)}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.title}. ${item.subtitle}`}
           >
             <LinearGradient
               colors={item.gradient}
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 14,
-    color: '#888',
+    color: '#b0b0b0',
     fontWeight: '600',
     letterSpacing: 2,
     textTransform: 'uppercase',
@@ -128,7 +131,7 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#888',
+    color: '#b0b0b0',
   },
   modesContainer: {
     flex: 1,
@@ -172,17 +175,17 @@ const styles = StyleSheet.create({
   },
   modeSubtitle: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.8)',
+    color: 'rgba(255,255,255,0.95)',
     marginBottom: 4,
   },
   modeFeatures: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.65)',
+    color: 'rgba(255,255,255,0.9)',
     fontStyle: 'italic',
   },
   arrow: {
     fontSize: 28,
-    color: 'rgba(255,255,255,0.8)',
+    color: 'rgba(255,255,255,0.95)',
     fontWeight: '300',
     marginLeft: 8,
   },

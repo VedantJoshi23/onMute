@@ -1,6 +1,5 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { Platform } from 'react-native';
 
 import { HapticTab } from '@/components/HapticTab';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -18,10 +17,6 @@ export default function TabLayout() {
         headerShown: true,
         tabBarButton: HapticTab as any,
         tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: { position: 'absolute' },
-          default: {},
-        }),
       }}
     >
       <Tabs.Screen
@@ -52,10 +47,7 @@ export default function TabLayout() {
           ),
         }}
       />
-      {/* Keep old screens registered but hidden from tab bar */}
       <Tabs.Screen name="index" options={{ href: null }} />
-      <Tabs.Screen name="chat" options={{ href: null }} />
-      <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
   );
 }
