@@ -4,7 +4,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { ChatData, ChatMessage, ChatUser } from '@/types/chat';
 import { ChatUtils } from '@/utils/chatUtils';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 const sampleChatData: ChatData = {
@@ -190,18 +190,14 @@ export default function ChatScreen() {
   const colors = Colors[colorScheme ?? 'light'];
   
   const chatData = sampleChatData[chatId || '1'];
-  const [messages, setMessages] = useState<ChatMessage[]>(chatData?.messages || []);
+  const initialMessages = useMemo(() => chatData?.messages ?? [], [chatData]);
+  const [messagesByChatId, setMessagesByChatId] = useState<Record<string, ChatMessage[]>>({});
+  const messages = messagesByChatId[chatId || '1'] ?? initialMessages;
 
-  const user: ChatUser = {
+  const user: ChatUser = useMemo(() => ({
     _id: 1,
     name: 'You',
-  };
-
-  useEffect(() => {
-    if (chatData) {
-      setMessages(chatData.messages);
-    }
-  }, [chatData]);
+  }), []);
 
   const onSend = useCallback((text: string) => {
     const validation = ChatUtils.validateMessage(text);
@@ -210,8 +206,15 @@ export default function ChatScreen() {
     }
 
     const newMessage = ChatUtils.createMessage(text, user);
-    setMessages(previousMessages => [...previousMessages, newMessage]);
-  }, [user]);
+    const activeChatId = chatId || '1';
+    setMessagesByChatId((previousMessages) => ({
+      ...previousMessages,
+      [activeChatId]: [
+        ...(previousMessages[activeChatId] ?? sampleChatData[activeChatId]?.messages ?? []),
+        newMessage,
+      ],
+    }));
+  }, [chatId, user]);
 
   if (!chatData) {
     return null;

@@ -8,6 +8,54 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+type ProfileItemProps = {
+  icon: React.ComponentProps<typeof IconSymbol>['name'];
+  title: string;
+  subtitle?: string;
+  onPress?: () => void;
+  colors: typeof Colors.light;
+};
+
+function ProfileItem({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  colors,
+}: ProfileItemProps) {
+  return (
+    <TouchableOpacity
+      style={[styles.profileItem, { borderBottomColor: colors.tabIconDefault }]}
+      onPress={onPress}
+      disabled={!onPress}
+    >
+      <View style={styles.profileItemLeft}>
+        <IconSymbol
+          name={icon}
+          size={24}
+          color={colors.icon}
+          style={styles.profileIcon}
+        />
+        <View style={styles.profileTextContainer}>
+          <ThemedText style={styles.profileTitle}>{title}</ThemedText>
+          {subtitle && (
+            <ThemedText style={[styles.profileSubtitle, { color: colors.tabIconDefault }]}>
+              {subtitle}
+            </ThemedText>
+          )}
+        </View>
+      </View>
+      {onPress && (
+        <IconSymbol
+          name="chevron.right"
+          size={16}
+          color={colors.tabIconDefault}
+        />
+      )}
+    </TouchableOpacity>
+  );
+}
+
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
   const colorScheme = useColorScheme();
@@ -30,48 +78,6 @@ export default function ProfileScreen() {
       ]
     );
   };
-
-  const ProfileItem = ({ 
-    icon, 
-    title, 
-    subtitle, 
-    onPress 
-  }: { 
-    icon: string; 
-    title: string; 
-    subtitle?: string; 
-    onPress?: () => void;
-  }) => (
-    <TouchableOpacity 
-      style={[styles.profileItem, { borderBottomColor: colors.tabIconDefault }]}
-      onPress={onPress}
-      disabled={!onPress}
-    >
-      <View style={styles.profileItemLeft}>
-        <IconSymbol 
-          name={icon as any} 
-          size={24} 
-          color={colors.icon} 
-          style={styles.profileIcon}
-        />
-        <View style={styles.profileTextContainer}>
-          <ThemedText style={styles.profileTitle}>{title}</ThemedText>
-          {subtitle && (
-            <ThemedText style={[styles.profileSubtitle, { color: colors.tabIconDefault }]}>
-              {subtitle}
-            </ThemedText>
-          )}
-        </View>
-      </View>
-      {onPress && (
-        <IconSymbol 
-          name="chevron.right" 
-          size={16} 
-          color={colors.tabIconDefault} 
-        />
-      )}
-    </TouchableOpacity>
-  );
 
   return (
     <ThemedView style={styles.container}>
@@ -96,6 +102,7 @@ export default function ProfileScreen() {
           icon="person.circle"
           title="Edit Profile"
           subtitle="Update your personal information"
+          colors={colors}
           onPress={() => Alert.alert('Coming Soon', 'This feature will be available soon!')}
         />
         
@@ -103,6 +110,7 @@ export default function ProfileScreen() {
           icon="bell"
           title="Notifications"
           subtitle="Manage your notification preferences"
+          colors={colors}
           onPress={() => Alert.alert('Coming Soon', 'This feature will be available soon!')}
         />
         
@@ -110,6 +118,7 @@ export default function ProfileScreen() {
           icon="lock"
           title="Privacy & Security"
           subtitle="Control your privacy settings"
+          colors={colors}
           onPress={() => Alert.alert('Coming Soon', 'This feature will be available soon!')}
         />
         
@@ -117,6 +126,7 @@ export default function ProfileScreen() {
           icon="questionmark.circle"
           title="Help & Support"
           subtitle="Get help and contact support"
+          colors={colors}
           onPress={() => Alert.alert('Coming Soon', 'This feature will be available soon!')}
         />
         
@@ -124,6 +134,7 @@ export default function ProfileScreen() {
           icon="info.circle"
           title="About"
           subtitle="App version and information"
+          colors={colors}
           onPress={() => Alert.alert('About onMute', 'Version 1.0.0\nBuilt with Expo and React Native')}
         />
       </View>
