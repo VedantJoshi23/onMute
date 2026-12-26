@@ -15,34 +15,20 @@ type IconSymbolName = keyof typeof MAPPING;
  * - see SF Symbols in the [SF Symbols](https://developer.apple.com/sf-symbols/) app.
  */
 const MAPPING = {
-  // Core
-  'house.fill': 'home',
-  'paperplane.fill': 'send',
-  'chevron.left.forwardslash.chevron.right': 'code',
-  'chevron.right': 'chevron-right',
-  // Tabs
-  'bubble.left.and.bubble.right': 'chat-bubble-outline',
-  'bubble.left.and.bubble.right.fill': 'chat-bubble',
-  'gearshape': 'settings',
+  // Speak and Listen
+  'speaker.wave.2.fill': 'volume-up',
+  'ear': 'hearing',
+  'stop.fill': 'stop',
+  'keyboard': 'keyboard',
+  'keyboard.chevron.compact.down': 'keyboard-hide',
+  // Talk header
+  'person.2.fill': 'people',
   'gearshape.fill': 'settings',
-  // Settings screen
-  'speaker.wave.2': 'volume-up',
-  'mic': 'mic',
-  'text.bubble': 'sms',
-  'textformat.size': 'format-size',
-  'circle.lefthalf.filled': 'brightness-medium',
-  'arrow.triangle.2.circlepath': 'flip',
-  'info.circle': 'info',
-  // Profile / misc
-  'person.circle': 'account-circle',
-  'person.crop.circle': 'account-circle',
-  'person.crop.circle.fill': 'account-circle',
-  'bell': 'notifications',
-  'lock': 'lock',
-  'questionmark.circle': 'help',
-  'arrow.right.square': 'logout',
-  'message': 'chat-bubble-outline',
-  'message.fill': 'chat-bubble',
+  // Settings choices
+  'checkmark.circle.fill': 'check-circle',
+  'circle': 'radio-button-unchecked',
+  // Expo starter components
+  'chevron.right': 'chevron-right',
 } as IconMapping;
 
 /**

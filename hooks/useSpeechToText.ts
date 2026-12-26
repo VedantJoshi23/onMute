@@ -6,19 +6,33 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
-import { getLanguage, LanguageCode } from '@/constants/languages';
+import { LanguageCode } from '@/constants/languages';
+import { getStrings, Strings } from '@/constants/strings';
 
 // Normal in a conversation with pauses, so keep listening.
 const RECOVERABLE: ExpoSpeechRecognitionErrorCode[] = ['no-speech', 'speech-timeout', 'aborted'];
 
-const ERROR_MESSAGES: Partial<Record<ExpoSpeechRecognitionErrorCode, string>> = {
-  'not-allowed': 'Allow microphone and speech recognition for onMute in your phone settings.',
-  'language-not-supported': 'This language is not available on this phone. Try another in Settings.',
-  network: 'Speech recognition needs internet for this language, and you appear to be offline.',
-  'audio-capture': 'The microphone could not be used. Is another app using it?',
-  interrupted: 'Listening was interrupted. Tap the microphone to start again.',
-  'service-not-allowed': 'Speech recognition is turned off on this phone.',
-  busy: 'Speech recognition is busy. Wait a moment, then try again.',
+export type ListenError = keyof Pick<
+  Strings,
+  | 'notAllowed'
+  | 'languageNotSupported'
+  | 'network'
+  | 'audioCapture'
+  | 'interrupted'
+  | 'serviceNotAllowed'
+  | 'busy'
+  | 'unavailable'
+  | 'listenFailed'
+>;
+
+const ERRORS: Partial<Record<ExpoSpeechRecognitionErrorCode, ListenError>> = {
+  'not-allowed': 'notAllowed',
+  'language-not-supported': 'languageNotSupported',
+  network: 'network',
+  'audio-capture': 'audioCapture',
+  interrupted: 'interrupted',
+  'service-not-allowed': 'serviceNotAllowed',
+  busy: 'busy',
 };
 
 const RESTART_DELAY_MS = 300;
@@ -47,15 +61,15 @@ async function isOfflineReady(language: LanguageCode): Promise<boolean> {
 }
 
 function askToGoOnline(language: LanguageCode): Promise<boolean> {
-  const company = Platform.OS === 'ios' ? 'Apple' : 'your speech provider (usually Google)';
+  const t = getStrings(language);
+  const company = Platform.OS === 'ios' ? 'Apple' : t.otherCompany;
   return new Promise((resolve) => {
     Alert.alert(
-      'Use online recognition?',
-      `onMute can't confirm that ${getLanguage(language).label} works offline on this phone. ` +
-        `If you continue, what the microphone hears may be sent to ${company}.`,
+      t.onlineTitle,
+      t.onlineBody.replace('{company}', company),
       [
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Continue', onPress: () => resolve(true) },
+        { text: t.cancel, style: 'cancel', onPress: () => resolve(false) },
+        { text: t.continue, onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) }
     );
@@ -69,12 +83,13 @@ function askToGoOnline(language: LanguageCode): Promise<boolean> {
 export function useSpeechToText(language: LanguageCode, onFinal: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [interim, setInterim] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ListenError | null>(null);
 
   const wanted = useRef(false); // the user wants to be listening
   const paused = useRef(false); // held while the app itself is speaking
   const active = useRef(false); // a native session exists
   const starting = useRef(false);
+  const attempt = useRef(0); // stop() moves this on, which cancels a start in progress
   const onDevice = useRef(true);
   const activeLanguage = useRef(language);
   const onlineApproved = useRef<LanguageCode | null>(null);
@@ -103,6 +118,8 @@ export function useSpeechToText(language: LanguageCode, onFinal: (text: string) 
   }, []);
 
   const stop = useCallback(() => {
+    attempt.current++;
+    starting.current = false;
     wanted.current = false;
     paused.current = false;
     if (restartTimer.current) clearTimeout(restartTimer.current);
@@ -111,8 +128,8 @@ export function useSpeechToText(language: LanguageCode, onFinal: (text: string) 
   }, []);
 
   const fail = useCallback(
-    (message: string) => {
-      setError(message);
+    (reason: ListenError) => {
+      setError(reason);
       stop();
     },
     [stop]
@@ -121,23 +138,28 @@ export function useSpeechToText(language: LanguageCode, onFinal: (text: string) 
   const start = useCallback(async () => {
     if (wanted.current || starting.current) return;
     starting.current = true;
+    const current = ++attempt.current;
+    const cancelled = () => attempt.current !== current;
     setError(null);
     try {
       if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
-        setError('Speech recognition is not available on this phone.');
+        setError('unavailable');
         return;
       }
       const offline = await isOfflineReady(language);
+      if (cancelled()) return;
       if (!offline && onlineApproved.current !== language) {
         if (!(await askToGoOnline(language))) return;
+        if (cancelled()) return;
         onlineApproved.current = language;
       }
       // On-device recognition only needs the microphone.
       const { granted } = offline
         ? await ExpoSpeechRecognitionModule.requestMicrophonePermissionsAsync()
         : await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (cancelled()) return;
       if (!granted) {
-        setError(ERROR_MESSAGES['not-allowed']!);
+        setError('notAllowed');
         return;
       }
       onDevice.current = offline;
@@ -147,19 +169,26 @@ export function useSpeechToText(language: LanguageCode, onFinal: (text: string) 
       setIsListening(true);
       begin();
     } catch (e) {
+      if (cancelled()) return;
       console.warn('Could not start speech recognition', e);
-      fail('Speech recognition could not start. Please try again.');
+      fail('listenFailed');
     } finally {
-      starting.current = false;
+      if (!cancelled()) starting.current = false;
     }
   }, [begin, fail, language]);
 
   /** Stop the microphone while the app speaks, so it doesn't transcribe itself. */
   const pause = useCallback(() => {
-    if (!wanted.current) return;
+    // Also while still starting, or the microphone would open during speech.
+    if (!wanted.current && !starting.current) return;
     paused.current = true;
+    // Save what they said so far now, so it stays before the user's reply.
+    if (interimRef.current) {
+      onFinal(interimRef.current);
+      updateInterim('');
+    }
     if (active.current) ExpoSpeechRecognitionModule.abort();
-  }, []);
+  }, [onFinal, updateInterim]);
 
   const resume = useCallback(() => {
     if (!paused.current) return;
@@ -167,7 +196,16 @@ export function useSpeechToText(language: LanguageCode, onFinal: (text: string) 
     begin(); // if the old session is still closing, its 'end' event restarts instead
   }, [begin]);
 
+  // The phone opens the microphone a moment after begin(). If the user stopped, or the app
+  // began to speak, in that moment, close it again.
+  useSpeechRecognitionEvent('start', () => {
+    active.current = true;
+    if (!wanted.current || paused.current) ExpoSpeechRecognitionModule.abort();
+  });
+
   useSpeechRecognitionEvent('result', (event) => {
+    if (paused.current) return; // already saved by pause()
+    if (!wanted.current && !event.isFinal) return; // stopped: only the last sentence may still arrive
     const text = event.results[0]?.transcript?.trim() ?? '';
     if (event.isFinal) {
       updateInterim('');
@@ -181,7 +219,7 @@ export function useSpeechToText(language: LanguageCode, onFinal: (text: string) 
   useSpeechRecognitionEvent('error', (event) => {
     if (RECOVERABLE.includes(event.error)) return;
     console.warn('Speech recognition error', event.error, event.message);
-    fail(ERROR_MESSAGES[event.error] ?? 'Speech recognition stopped. Please try again.');
+    fail(ERRORS[event.error] ?? 'listenFailed');
   });
 
   useSpeechRecognitionEvent('end', () => {
@@ -196,14 +234,20 @@ export function useSpeechToText(language: LanguageCode, onFinal: (text: string) 
     // Phones end sessions after a pause or time limit. Restart, but not forever if it keeps failing.
     quickFailures.current = Date.now() - startedAt.current < 1000 ? quickFailures.current + 1 : 0;
     if (quickFailures.current >= MAX_QUICK_FAILURES) {
-      fail('Speech recognition keeps stopping. Please try again.');
+      fail('listenFailed');
       return;
     }
     restartTimer.current = setTimeout(begin, RESTART_DELAY_MS);
   });
 
   // Stop when the language changes or the screen goes away.
-  useEffect(() => stop, [language, stop]);
+  useEffect(
+    () => () => {
+      stop();
+      setError(null); // it was about the old language
+    },
+    [language, stop]
+  );
 
   return { isListening, interim, error, start, stop, pause, resume };
 }

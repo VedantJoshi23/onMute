@@ -1,35 +1,54 @@
+import { StatusBar } from 'expo-status-bar';
+import { useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { IconSymbol } from '@/components/ui/IconSymbol';
+import { space, type } from '@/constants/theme';
+import { useStrings, useTheme } from '@/hooks/useTheme';
 
 interface PartnerPanelProps {
-  /** The user's latest message, for the person opposite to read. */
-  message?: string;
-  /** What the app is hearing, so the speaker can check it is right. */
-  heard?: string;
-  isListening: boolean;
+  text: string;
+  /** Only true while the microphone is really on, so nobody talks to a closed microphone. */
+  theirTurn: boolean;
 }
 
-/** Upside-down panel, readable by someone facing the user across the phone. */
-export function PartnerPanel({ message, heard, isListening }: PartnerPanelProps) {
-  const colors = Colors[useColorScheme()];
+/**
+ * Upside-down panel, readable by someone facing the user across the phone.
+ * Blue shows the user's words; amber means it is the other person's turn to talk.
+ */
+export function PartnerPanel({ text, theirTurn }: PartnerPanelProps) {
+  const { colors, isDark } = useTheme();
+  const t = useStrings();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const ink = theirTurn ? colors.onListen : colors.onSpeak;
 
   return (
     <View
-      style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.tabIconDefault }]}
-      accessibilityLabel="Panel for the person opposite you"
+      style={[
+        styles.panel,
+        // Rotated, so the bottom padding is what clears the notch.
+        { backgroundColor: theirTurn ? colors.listen : colors.speak, paddingBottom: insets.top },
+      ]}
     >
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.message, { color: colors.text }]}>
-          {message ?? 'Messages for you will appear here.'}
-        </Text>
-      </ScrollView>
-      {isListening && (
-        <Text style={[styles.status, { color: colors.text }]} numberOfLines={2}>
-          {heard ? `Heard: ${heard}` : '🎙️ Listening, please speak'}
-        </Text>
+      <StatusBar style={theirTurn || isDark ? 'dark' : 'light'} />
+      {theirTurn && (
+        <View style={styles.status}>
+          <IconSymbol name="ear" size={28} color={ink} />
+          <Text style={[type.heading, { color: ink }]}>{t.partnerTalk}</Text>
+        </View>
       )}
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        // Follow live words, but let a finished message be read from its start.
+        onContentSizeChange={() =>
+          theirTurn ? scrollRef.current?.scrollToEnd({ animated: false }) : scrollRef.current?.scrollTo({ y: 0, animated: false })
+        }
+      >
+        <Text style={[type.partner, styles.message, { color: ink }]}>{text}</Text>
+      </ScrollView>
     </View>
   );
 }
@@ -37,11 +56,11 @@ export function PartnerPanel({ message, heard, isListening }: PartnerPanelProps)
 const styles = StyleSheet.create({
   panel: {
     flex: 1,
-    padding: 16,
-    borderBottomWidth: 1,
+    paddingHorizontal: space.l,
+    paddingTop: space.m,
     transform: [{ rotate: '180deg' }],
   },
+  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s },
   content: { flexGrow: 1, justifyContent: 'center' },
-  message: { fontSize: 30, lineHeight: 40, fontWeight: '600', textAlign: 'center' },
-  status: { fontSize: 16, textAlign: 'center', paddingTop: 8 },
+  message: { textAlign: 'center' },
 });
