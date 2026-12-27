@@ -41,6 +41,12 @@
           "backgroundColor": "#ffffff"
         }
       ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-speech-recognition",
       "expo-image",
       "expo-web-browser",

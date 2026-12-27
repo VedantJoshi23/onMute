@@ -27,8 +27,9 @@ const MAPPING = {
   // Settings choices
   'checkmark.circle.fill': 'check-circle',
   'circle': 'radio-button-unchecked',
-  // Expo starter components
+  // Opens another screen
   'chevron.right': 'chevron-right',
+  'plus': 'add',
 } as IconMapping;
 
 /**

@@ -1,0 +1,51 @@
+# Every onMute specification. Checked by `npm run specs`.
+project: onMute
+validator:
+  advisory_paths: ["*.md"]
+documents:
+- id: ARCH-SYSTEM
+  path: knowledge/architecture/ARCH-SYSTEM.md
+  status: Frozen
+  version: 1.0.0
+  milestone: M3
+- id: CONST-CORE
+  path: knowledge/constitution/CONST-CORE.md
+  status: Frozen
+  version: 1.0.0
+  milestone: M2
+- id: DISC-RECOMMENDATIONS
+  path: knowledge/discovery/DISC-RECOMMENDATIONS.md
+  status: Draft
+  version: 0.1.0
+  milestone: M1
+- id: DOM-TALK
+  path: knowledge/domains/DOM-TALK.md
+  status: Frozen
+  version: 1.0.0
+  milestone: M5
+- id: FEAT-MY-PHRASES
+  path: knowledge/features/FEAT-MY-PHRASES.md
+  status: Frozen
+  version: 1.1.0
+  milestone: M6
+- id: STD-CORE
+  path: knowledge/standards/STD-CORE.md
+  status: Draft
+  version: 0.1.0
+  milestone: M4
+decisions:
+- id: ADR-0001
+  path: knowledge/decisions/ADR-0001-app-stack.md
+  status: Frozen
+  version: 1.0.0
+  milestone: M3
+- id: ADR-0002
+  path: knowledge/decisions/ADR-0002-phrase-storage.md
+  status: Frozen
+  version: 1.0.0
+  milestone: M3
+- id: DIVERGENCE-LOG
+  path: knowledge/decisions/DIVERGENCE-LOG.md
+  status: Draft
+  version: 0.1.0
+  milestone: M8

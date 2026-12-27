@@ -1,9 +1,11 @@
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NeedIcon } from '@/components/NeedIcon';
+import { Notice } from '@/components/Notice';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { LANGUAGES } from '@/constants/languages';
 import { NEEDS } from '@/constants/needs';
@@ -71,7 +73,7 @@ function Option({ label, selected, onPress, icon, fontScale = 1 }: OptionProps) 
 }
 
 export default function SettingsScreen() {
-  const { need, language, textSize, highContrast, updateSettings } = useSettings();
+  const { need, language, textSize, highContrast, settingsProblem, updateSettings } = useSettings();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const t = useStrings();
@@ -83,6 +85,7 @@ export default function SettingsScreen() {
     >
       {/* Face to face view may have left light icons in the status bar. */}
       <StatusBar style="auto" />
+      {settingsProblem && <Notice text={t[settingsProblem]} />}
       <Section title={t.needSection}>
         {NEEDS.map((item) => (
           <Option
@@ -94,6 +97,21 @@ export default function SettingsScreen() {
           />
         ))}
       </Section>
+
+      {/* Phrases are only for speaking. */}
+      {need !== 'listen' && (
+        <Section title={t.phrasesSection}>
+          <Pressable
+            onPress={() => router.push('/phrases')}
+            accessibilityRole="button"
+            accessibilityLabel={t.myPhrases}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}
+          >
+            <Text style={[type.body, styles.rowLabel, { color: colors.text }]}>{t.myPhrases}</Text>
+            <IconSymbol name="chevron.right" size={24} color={colors.text} />
+          </Pressable>
+        </Section>
+      )}
 
       <Section title={t.languageSection}>
         {LANGUAGES.map((item) => (

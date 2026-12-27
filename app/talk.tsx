@@ -12,15 +12,18 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/ActionButton';
+import { Notice } from '@/components/Notice';
 import { PartnerPanel } from '@/components/PartnerPanel';
 import { IconSymbol } from '@/components/ui/IconSymbol';
-import { getLanguage } from '@/constants/languages';
+import { getLanguage, LanguageCode } from '@/constants/languages';
 import { radius, space, target, type } from '@/constants/theme';
+import { usePhrases } from '@/contexts/PhrasesContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { useStrings, useTheme } from '@/hooks/useTheme';
@@ -28,6 +31,8 @@ import { useStrings, useTheme } from '@/hooks/useTheme';
 interface Message {
   id: string;
   text: string;
+  /** Always spoken in this language, even if the setting changes later. */
+  language: LanguageCode;
   sender: 'user' | 'other';
 }
 
@@ -45,14 +50,40 @@ function useKeyboardOpen() {
   return open;
 }
 
+const PHRASE_WAIT_MS = 1000;
+
+/**
+ * The user's phrases, then the built-in ones. Phrases must not move under a finger, so if the
+ * user's own arrive late they go last.
+ */
+function useTalkPhrases() {
+  const { language } = useSettings();
+  const { group, list } = usePhrases();
+  const [lateGroup, setLateGroup] = useState<string | null>(null);
+  const loading = !list;
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setLateGroup(group), PHRASE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [group, loading]);
+
+  const builtIn = getLanguage(language).quickReplies;
+  const late = lateGroup === group;
+  if (!list) return { late, talkPhrases: late ? builtIn : [] };
+  return { late, talkPhrases: late ? [...builtIn, ...list.phrases] : [...list.phrases, ...builtIn] };
+}
+
 export default function TalkScreen() {
-  const { need, language, faceToFace, textSize, updateSettings } = useSettings();
+  const { need, language, faceToFace, textSize, settingsProblem, updateSettings } = useSettings();
   const canSpeak = need !== 'listen';
   const canListen = need !== 'speak';
   const { colors, inputType, messageType } = useTheme();
   const t = useStrings();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
+  const { width } = useWindowDimensions();
+  const { talkPhrases, late } = useTalkPhrases();
+  const { list: phraseList, retry: retryPhrases } = usePhrases();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -66,11 +97,14 @@ export default function TalkScreen() {
   const nextId = useRef(0);
   const speechRequest = useRef(0);
 
-  const addMessage = useCallback((text: string, sender: Message['sender']) => {
-    const id = `${nextId.current++}`;
-    setMessages((prev) => [...prev, { id, text, sender }]);
-    return id;
-  }, []);
+  const addMessage = useCallback(
+    (text: string, sender: Message['sender']) => {
+      const message = { id: `${nextId.current++}`, text, sender, language };
+      setMessages((prev) => [...prev, message]);
+      return message;
+    },
+    [language]
+  );
 
   const onHeard = useCallback(
     (text: string) => {
@@ -91,7 +125,7 @@ export default function TalkScreen() {
   }, [resume]);
 
   const speak = useCallback(
-    async ({ id, text }: Pick<Message, 'id' | 'text'>) => {
+    async ({ id, text, language: spoken }: Message) => {
       // Only the newest speech request may change state when it finishes.
       const request = ++speechRequest.current;
       const finish = () => {
@@ -115,14 +149,14 @@ export default function TalkScreen() {
         await Speech.stop();
         const voices = await Speech.getAvailableVoicesAsync();
         if (speechRequest.current !== request) return;
-        const prefix = language.split('-')[0];
+        const prefix = spoken.split('-')[0];
         const hasVoice = voices.some((v) => v.language.toLowerCase().startsWith(prefix));
         if (!hasVoice) {
           failed('noVoice');
           return;
         }
         Speech.speak(text, {
-          language,
+          language: spoken,
           rate: 0.9,
           onDone: finish,
           onError: () => failed('notSaid'),
@@ -132,21 +166,28 @@ export default function TalkScreen() {
         failed('notSaid');
       }
     },
-    [language, pause, resume]
+    [pause, resume]
   );
 
   const say = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) {
-      if (keyboardOpen) Keyboard.dismiss();
-      else inputRef.current?.focus();
-      return;
-    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setInputText('');
     Keyboard.dismiss(); // make room for the answer
     pause(); // saves anything they were saying before the user's reply
-    speak({ id: addMessage(trimmed, 'user'), text: trimmed });
+    speak(addMessage(text, 'user'));
+  };
+
+  const sayTyped = () => {
+    const typed = inputText.trim();
+    if (typed) {
+      setInputText('');
+      say(typed);
+    } else if (keyboardOpen) Keyboard.dismiss();
+    else inputRef.current?.focus();
+  };
+
+  const open = (screen: '/settings' | '/phrases') => {
+    stop(); // never leave the microphone on behind another screen
+    router.push(screen);
   };
 
   const toggleListening = () => {
@@ -218,7 +259,7 @@ export default function TalkScreen() {
 
   const phrases = canSpeak && !keyboardOpen && (
     <>
-      {getLanguage(language).quickReplies.map((phrase) => (
+      {talkPhrases.map((phrase) => (
         <Pressable
           key={phrase}
           onPress={() => say(phrase)}
@@ -226,10 +267,13 @@ export default function TalkScreen() {
           accessibilityLabel={`${t.say}: ${phrase}`}
           style={({ pressed }) => [
             styles.phrase,
+            !isEmpty && { maxWidth: width * 0.8 },
             { borderColor: colors.speak, backgroundColor: pressed ? colors.surface : colors.background },
           ]}
         >
-          <Text style={[inputType, { color: colors.text }]}>{phrase}</Text>
+          <Text style={[inputType, { color: colors.text }]} numberOfLines={isEmpty ? undefined : 2}>
+            {phrase}
+          </Text>
         </Pressable>
       ))}
     </>
@@ -272,10 +316,7 @@ export default function TalkScreen() {
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => {
-                stop(); // never leave the microphone on behind another screen
-                router.push('/settings');
-              }}
+              onPress={() => open('/settings')}
               accessibilityRole="button"
               accessibilityLabel={t.settings}
               style={({ pressed }) => [styles.headerButton, { borderColor: colors.border }, pressed && styles.pressed]}
@@ -290,7 +331,8 @@ export default function TalkScreen() {
           <ScrollView
             ref={scrollRef}
             style={tight ? { height: messageType.lineHeight * 2 + space.m * 2 + space.l * 2 } : styles.flex}
-            contentContainerStyle={styles.messages}
+            // From the top when phrases are still to come, so the ones on screen stay put.
+            contentContainerStyle={[styles.messages, isEmpty && late && styles.fromTop]}
             keyboardShouldPersistTaps="handled"
             onLayout={(event) => {
               listHeight.current = event.nativeEvent.layout.height;
@@ -306,7 +348,24 @@ export default function TalkScreen() {
                 <Text style={[type.title, styles.emptyTitle, { color: colors.text }]}>
                   {canSpeak ? t.tapPhrase : t.tapListen}
                 </Text>
-                <View style={styles.phraseGrid}>{phrases}</View>
+                <View style={styles.phraseGrid}>
+                  {phrases}
+                  {canSpeak && phraseList && (
+                    <Pressable
+                      onPress={() => open('/phrases')}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.addOwnPhrase}
+                      style={({ pressed }) => [
+                        styles.phrase,
+                        styles.addPhrase,
+                        { borderColor: colors.border, backgroundColor: pressed ? colors.surface : colors.background },
+                      ]}
+                    >
+                      <IconSymbol name="plus" size={22} color={colors.text} />
+                      <Text style={[inputType, styles.headerLabel, { color: colors.text }]}>{t.addOwnPhrase}</Text>
+                    </Pressable>
+                  )}
+                </View>
               </>
             )}
 
@@ -372,20 +431,24 @@ export default function TalkScreen() {
         )}
 
         {notice && (
-          <View style={[styles.notice, { backgroundColor: colors.danger }]}>
-            <Text accessibilityRole="alert" style={[type.body, { color: colors.onDanger }]}>
-              {t[notice]}
-            </Text>
-            {notice === 'notAllowed' && (
-              <Pressable
-                onPress={() => Linking.openSettings()}
-                accessibilityRole="button"
-                style={[styles.noticeButton, { borderColor: colors.onDanger }]}
-              >
-                <Text style={[type.body, { color: colors.onDanger }]}>{t.openPhoneSettings}</Text>
-              </Pressable>
-            )}
-          </View>
+          <Notice
+            text={t[notice]}
+            action={
+              notice === 'notAllowed' ? { label: t.openPhoneSettings, onPress: () => Linking.openSettings() } : undefined
+            }
+          />
+        )}
+        {/* Less urgent, so only before a conversation starts. */}
+        {isEmpty && !notice && settingsProblem && <Notice text={t[settingsProblem]} />}
+        {isEmpty && canSpeak && phraseList && phraseList.status !== 'ready' && (
+          <Notice
+            {...(phraseList.status === 'damaged'
+              ? { text: t.phrasesDamaged, action: { label: t.myPhrases, onPress: () => open('/phrases') } }
+              : {
+                  text: phraseList.retried ? t.phrasesStillUnreadable : t.phrasesUnreadable,
+                  action: { label: t.tryAgain, onPress: retryPhrases },
+                })}
+          />
         )}
 
         <View style={[styles.controls, { paddingBottom: keyboardOpen ? space.s : Math.max(insets.bottom, space.m) }]}>
@@ -417,7 +480,7 @@ export default function TalkScreen() {
               maxLength={500}
               returnKeyType="send"
               submitBehavior="submit"
-              onSubmitEditing={() => inputText.trim() && say(inputText)}
+              onSubmitEditing={() => inputText.trim() && sayTyped()}
             />
           )}
 
@@ -429,7 +492,7 @@ export default function TalkScreen() {
               <ActionButton
                 kind={inputText.trim() || speakingId !== null ? 'speak' : keyboardOpen ? 'close' : 'type'}
                 active={speakingId !== null}
-                onPress={() => (speakingId !== null ? stopSpeaking() : say(inputText))}
+                onPress={() => (speakingId !== null ? stopSpeaking() : sayTyped())}
               />
             )}
           </View>
@@ -457,6 +520,7 @@ const styles = StyleSheet.create({
   headerLabel: { flexShrink: 1 },
   // Newest words sit just above the controls, close to the thumb.
   messages: { flexGrow: 1, justifyContent: 'flex-end', padding: space.l, gap: space.m },
+  fromTop: { justifyContent: 'flex-start' },
   emptyTitle: { paddingBottom: space.s },
   message: {
     alignSelf: 'flex-start',
@@ -468,14 +532,6 @@ const styles = StyleSheet.create({
   },
   mine: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: space.m, borderWidth: 0 },
   messageText: { flexShrink: 1 },
-  noticeButton: {
-    minHeight: target.min,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderRadius: radius,
-  },
-  notice: { gap: space.s, paddingHorizontal: space.l, paddingVertical: space.m },
   controls: { gap: space.m, paddingTop: space.s },
   phraseGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   phraseRow: { flexGrow: 0 },
@@ -488,6 +544,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: radius,
   },
+  addPhrase: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   input: {
     minHeight: target.min,
     marginHorizontal: space.l,
