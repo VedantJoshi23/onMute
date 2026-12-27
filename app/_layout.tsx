@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { type } from '@/constants/theme';
+import { PhrasesProvider } from '@/contexts/PhrasesContext';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { useStrings, useTheme } from '@/hooks/useTheme';
 
@@ -28,13 +29,21 @@ function Screens() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="talk" />
+        {/* The title names the back button on the screens it opens. */}
+        <Stack.Screen name="talk" options={{ title: t.talk }} />
         <Stack.Screen
           name="settings"
           options={{
             headerShown: true,
             title: t.settings,
-            headerBackTitle: t.talk,
+            headerTitleStyle: { fontSize: type.heading.fontSize, fontWeight: '700' },
+          }}
+        />
+        <Stack.Screen
+          name="phrases"
+          options={{
+            headerShown: true,
+            title: t.myPhrases,
             headerTitleStyle: { fontSize: type.heading.fontSize, fontWeight: '700' },
           }}
         />
@@ -48,7 +57,9 @@ function Screens() {
 export default function RootLayout() {
   return (
     <SettingsProvider>
-      <Screens />
+      <PhrasesProvider>
+        <Screens />
+      </PhrasesProvider>
     </SettingsProvider>
   );
 }

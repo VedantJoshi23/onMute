@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Notice } from '@/components/Notice';
 import { NeedIcon } from '@/components/NeedIcon';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { getDefaultLanguage, LANGUAGES } from '@/constants/languages';
@@ -17,7 +18,7 @@ const CHOICES = [
 ] as const;
 
 export default function WelcomeScreen() {
-  const { language, updateSettings } = useSettings();
+  const { language, settingsProblem, updateSettings } = useSettings();
   const t = useStrings();
   const { colors } = useTheme();
 
@@ -29,6 +30,7 @@ export default function WelcomeScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
+        {settingsProblem && <Notice text={t[settingsProblem]} />}
         <View style={styles.languages} accessibilityRole="radiogroup">
           {CHOICES.map(({ code, label }) => {
             const selected = code.slice(0, 2) === language.slice(0, 2);

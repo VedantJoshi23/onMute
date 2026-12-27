@@ -1,9 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 import { getDefaultLanguage, LANGUAGES, LanguageCode } from '@/constants/languages';
 import { Need, NEEDS } from '@/constants/needs';
 import { TextSize, textSizes } from '@/constants/theme';
+import { createSavedSettings, SettingsProblem } from '@/utils/savedSettings';
 
 interface Settings {
   /** Null until the user has chosen on the welcome screen. */
@@ -16,6 +17,8 @@ interface Settings {
 }
 
 interface SettingsContextType extends Settings {
+  /** Set when the phone could not open or keep the settings. */
+  settingsProblem: SettingsProblem | null;
   updateSettings: (changes: Partial<Settings>) => void;
 }
 
@@ -41,33 +44,40 @@ function parseSettings(raw: string): Partial<Settings> {
   return result;
 }
 
+const saved = createSavedSettings<Settings>({
+  defaults: DEFAULTS,
+  parse: parseSettings,
+  read: () => SecureStore.getItemAsync(STORAGE_KEY),
+  write: (value) => SecureStore.setItemAsync(STORAGE_KEY, value),
+});
+
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   // Null while loading, so the app never opens on the wrong screen or colours.
   const [settings, setSettings] = useState<Settings | null>(null);
-  const latest = useRef<Settings>(DEFAULTS);
+  const [settingsProblem, setSettingsProblem] = useState<SettingsProblem | null>(null);
+
+  const finish = useCallback((problem: SettingsProblem | null) => {
+    setSettingsProblem(problem);
+    setSettings(saved.get());
+  }, []);
 
   useEffect(() => {
-    SecureStore.getItemAsync(STORAGE_KEY)
-      .then((raw) => {
-        if (raw) latest.current = { ...DEFAULTS, ...parseSettings(raw) };
-      })
-      // SecureStore doesn't exist on web; defaults are fine there.
-      .catch((error) => console.warn('Could not load settings', error))
-      .finally(() => setSettings(latest.current));
-  }, []);
+    saved.open().then(finish);
+  }, [finish]);
 
-  const updateSettings = useCallback((changes: Partial<Settings>) => {
-    latest.current = { ...latest.current, ...changes };
-    setSettings(latest.current);
-    SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(latest.current)).catch((error) =>
-      console.warn('Could not save settings', error)
-    );
-  }, []);
+  const updateSettings = useCallback(
+    (changes: Partial<Settings>) => {
+      const saving = saved.update(changes);
+      setSettings(saved.get());
+      saving.then(finish);
+    },
+    [finish]
+  );
 
   if (!settings) return null;
 
   return (
-    <SettingsContext.Provider value={{ ...settings, updateSettings }}>
+    <SettingsContext.Provider value={{ ...settings, settingsProblem, updateSettings }}>
       {children}
     </SettingsContext.Provider>
   );
