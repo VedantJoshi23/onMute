@@ -5,7 +5,7 @@ version: 1.0.0
 status: Frozen
 owner: Vedant
 reviewers:
-  - AI proxy for Vedant (owner confirmation pending)
+  - AI proxy for Vedant (confirmed by owner 2026-12-27)
 created: 2026-12-27
 updated: 2026-12-27
 milestone: M3
@@ -26,7 +26,7 @@ complexity: Low
 
 # ADR-0001 — Keep Expo, React Native and TypeScript
 
-**Stack freedom:** Partial autonomy *(proxy inference, 70%)*. The stack below is fixed, and the agent chooses within it.
+**Stack freedom:** Partial autonomy *(proxy inference, confirmed by owner 2026-12-27)*. The stack below is fixed, and the agent chooses within it.
 Preferring free and open source tools is an assumption (55%), so it is an open question for the owner.
 
 ## Context

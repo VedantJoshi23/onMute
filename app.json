@@ -49,7 +49,6 @@
       ],
       "expo-speech-recognition",
       "expo-image",
-      "expo-web-browser",
       "./plugins/withSceneLifecycle"
     ],
     "experiments": {
