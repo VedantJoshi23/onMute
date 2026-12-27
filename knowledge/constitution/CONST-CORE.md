@@ -5,7 +5,7 @@ version: 1.0.0
 status: Frozen
 owner: Vedant
 reviewers:
-  - AI proxy for Vedant (owner confirmation pending)
+  - AI proxy for Vedant (confirmed by owner 2026-12-27)
 created: 2026-12-27
 updated: 2026-12-27
 milestone: M2
@@ -26,9 +26,8 @@ complexity: Low
 
 # onMute — Engineering Constitution
 
-**Whose answers these are:** the owner delegated this run to an AI proxy (KC-042). The choices in sections 2 to 4 are the
-proxy's reading of the owner's words, not the owner's own statements. They bind the work until the owner confirms or
-changes them.
+**Confirmed by the owner on 2026-12-27.** An AI proxy first made these choices while the owner had delegated the run
+(KC-042). The owner then confirmed the Laws and the proxy's other decisions.
 
 ## 1. Engineering Philosophy
 
@@ -37,7 +36,7 @@ without thinking. When simple and clever compete, simple wins.
 
 ## 2. Rigor Level
 
-**Chosen:** Production-grade *(proxy inference, 80%)*
+**Chosen:** Production-grade *(proxy inference, confirmed by owner)*
 
 - **Included:** this Constitution, a spec or spec card per feature, a divergence log, type checks, lint, tests for stored
   data, and the checks in `DESIGN.md`.
@@ -46,14 +45,14 @@ without thinking. When simple and clever compete, simple wins.
 
 ## 3. AI Collaboration Contract
 
-**Chosen:** Principal Engineer *(proxy inference, 75%)*
+**Chosen:** Principal Engineer *(proxy inference, confirmed by owner)*
 
 The agent challenges weak requests, gives a recommendation, and reports what was not tested. It asks the owner before
 pushing, merging, publishing, spending, creating accounts, or sending data to an outside service.
 
 ## 4. Architecture Ambition
 
-**Chosen:** Monolith *(proxy inference, 80%)*. One app with no server.
+**Chosen:** Monolith *(proxy inference, confirmed by owner)*. One app with no server.
 
 ## 5. Laws
 
@@ -75,7 +74,7 @@ pushing, merging, publishing, spending, creating accounts, or sending data to an
 > Conversations are never saved. Personal phrases are stored only on the phone, and our code never sends
 > either anywhere.
 
-**Source:** `DISC-RECOMMENDATIONS` R4, KC-015. As a Law: proxy inference, 75%.
+**Source:** `DISC-RECOMMENDATIONS` R4, KC-015. As a Law: proxy inference, confirmed by owner.
 
 ### Law 4 — Every event can be seen
 
@@ -87,13 +86,13 @@ pushing, merging, publishing, spending, creating accounts, or sending data to an
 
 > The phone says something aloud only when the user asked for those exact words.
 
-**Source:** KC-012 (current behaviour). As a Law: proxy inference, 80%.
+**Source:** KC-012 (current behaviour). As a Law: proxy inference, confirmed by owner.
 
 ### Law 6 — No account, and no hidden need for internet
 
 > Speaking, typing and reading never need an account. Anything that needs the internet says so first.
 
-**Source:** KC-002. "No account" is a proxy inference, 75%.
+**Source:** KC-002. "No account" is a proxy inference, confirmed by owner.
 
 ### Law 7 — Actions stay where people learned them
 

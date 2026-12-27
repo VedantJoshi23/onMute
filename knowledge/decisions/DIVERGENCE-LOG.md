@@ -35,4 +35,4 @@ The rules are in Oriveda `ADR-0005` rule 4 and `ADR-0007` rule 2. Entries are ne
 | DIV-001 | `CONST-CORE` §5 Law 4 | Every failure that matters is visible | A failed save of settings only writes to the console | adoption, 03f5ae6 | code-fixed | 2027-01-31 | 2026-12-27 |
 | DIV-002 | `CONST-CORE` §5 Law 4 | Every failure that matters is visible | A failed load of settings only writes to the console, and the defaults can then overwrite the saved settings | adoption, 03f5ae6 | code-fixed | 2027-01-31 | 2026-12-27 |
 | DIV-003 | `DOM-TALK` §3.4 | A message is spoken in the language it was written in | Replaying a message uses the current language | adoption, 03f5ae6 | code-fixed | 2027-01-31 | 2026-12-27 |
-| DIV-004 | `STD-CORE` Code | Unused files are removed | Eleven unused starter files remain. Deleting them needs the owner's agreement | adoption, 03f5ae6 | open | | |
+| DIV-004 | `STD-CORE` Code | Unused files are removed | Eleven unused starter files remain. The owner agreed to delete them on 2026-12-27 | adoption, 03f5ae6 | code-fixed | | 2026-12-27 |
